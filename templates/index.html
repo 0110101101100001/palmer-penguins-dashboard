@@ -3,542 +3,351 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Palmer Penguins | Dashboard de Ciência de Dados</title>
-    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="stylesheet" href="/static/css/styles.css">
-    <style>
-        .terminal-console {
-            background: #1e1e1e;
-            color: #50fa7b;
-            font-family: 'JetBrains Mono', monospace;
-            padding: 10px 15px;
-            height: 100px;
-            overflow-y: auto;
-            border-top: 2px solid #44475a;
-            font-size: 12px;
-            width: 100%;
-            margin-top: auto;
-        }
-        .log-info { color: #8be9fd; }
-        .log-model { color: #ff79c6; }
-        .log-system { color: #bd93f9; }
-
-        body.light-mode p, body.light-mode h1, body.light-mode h2, body.light-mode h3,
-        body.light-mode .text p, body.light-mode .table-data td {
-            color: #000000 !important;
-        }
-
-        .nav-menu { 
-            position: absolute; 
-            top: 20px; 
-            left: 20px; 
-            display: flex; 
-            flex-direction: column; 
-            gap: 10px; 
-            z-index: 100; 
-        }
-        .nav-btn { width: 160px; text-align: left; }
-    </style>
+    <meta name="description" content="Dashboard de análise exploratória e classificação do dataset Palmer Penguins.">
+    <title>Palmer Penguins | DataLens Dashboard</title>
+    <link rel="icon" href="{{ url_for('static', filename='img/pinc.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+    <script>
+        // Aplica o tema salvo antes da renderização para evitar flash.
+        if (localStorage.getItem('tema') === 'light') document.documentElement.classList.add('light-mode');
+    </script>
 </head>
 <body>
+    <button id="menu-toggle" class="mobile-menu-btn" aria-label="Abrir menu" aria-expanded="false">☰ menu</button>
+    <div id="menu-overlay" class="overlay"></div>
 
-    <button class="theme-toggle" onclick="toggleTheme()">🌓 Alternar Tema</button>
+    <nav class="nav-menu" aria-label="Navegação principal">
+        <button class="nav-btn active" data-view="home">início</button>
+        <button class="nav-btn" data-view="slides">tour</button>
+        <button class="nav-btn" data-view="dinamico">analisador</button>
+        <button class="nav-btn" data-view="predict">predição</button>
+        <button class="nav-btn" data-view="limpeza">limpar csv</button>
+        <button class="nav-btn" data-view="wiki">dicionário</button>
+        <button id="theme-toggle" class="nav-btn theme-btn" aria-label="Alternar tema">tema</button>
+    </nav>
 
-    <button id="menu-toggle" class="mobile-menu-btn" onclick="toggleSidebar()">☰ Menu</button>
-
-    <div id="menu-overlay" class="overlay" onclick="toggleSidebar()"></div>
-
-    <div class="nav-menu">
-        <button id="nHome" class="nav-btn active" onclick="tab('home')">🏠 Início</button>
-        <button id="nWiki" class="nav-btn" onclick="tab('wiki')">📝 Dicionário</button>
-        <button id="nS" class="nav-btn" onclick="tab('slides')">📊 Tour Projeto</button>
-        <button id="nL" class="nav-btn" onclick="tab('limpeza')">✨ Limpar Dados</button>
-        <button id="nD" class="nav-btn" onclick="tab('dinamico')">⚙️ Analisador</button>
-        <button id="nP" class="nav-btn" onclick="tab('predict')">🤖 Predição</button>
-    </div>
-
-    <div class="container">
-        <div id="slides-wrapper" style="display:none; flex:1; flex-direction:column; overflow: hidden;">
-            <div class="slide active">
-    <div class="header">
-        <img src="/static/img/pinc.png" id="logo-img" class="pin-logo" alt="Logo Penguin">
-        <h1 class="title">Expedição Palmer Penguins</h1>
-    </div>
-    
-    <div class="content" style="display: flex; gap: 20px; flex: 1; align-items: center; padding: 20px 0;">
-        
-        <div class="text" style="flex: 1; text-align: left; border-left: 4px solid var(--pink); padding-left: 20px;">
-            <h2 style="font-size: 42px; color: var(--pink); margin: 0 0 10px 0; line-height: 1.1;">
-                Ciência de Dados na Antártica
-            </h2>
-            <p style="color: var(--cyan); font-size: 18px; margin: 0 0 20px 0; font-family: 'JetBrains Mono';">
-                Pipeline de Analytics | Por Kaíque Nunes
-            </p>
-            <p style="font-size: 14px; line-height: 1.6; color: var(--foreground); max-width: 400px;">
-                Bem-vindo à análise exploratória e preditiva do dataset Palmer Penguins. 
-                Nesta jornada, exploraremos dados coletados em três ilhas icônicas do Arquipélago Palmer, 
-                utilizando IA para entender e classificar estas espécies fascinantes.
-            </p>
-        </div>
-
-        <div class="visual" style="flex:1.6; background: #1e1e1e; border: 1px solid var(--border-color); position: relative;">
-    <iframe 
-        width="100%" 
-        height="100%" 
-        frameborder="0" 
-        style="border:0; filter: invert(90%) hue-rotate(180deg) brightness(0.8);" 
-        src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d100000!2d-64.05!3d-64.77!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1spt-BR!2sbr!4v123456789" 
-        allowfullscreen>
-    </iframe>
-</div>
-    </div>
-</div>
-
-            <div class="slide">
-                <div class="header"><h1 class="title">1. Ingestão e Pré-visualização</h1></div>
-                <div class="content">
-                    <div class="text">
-                        <h3>Amostragem do Dataset</h3>
-                        <p>Visualização das primeiras entradas do conjunto de dados <strong>Palmer Penguins</strong>.</p>
-                        <button class="btn-main" onclick="location.href='/download'" style="margin-top: 20px;">📥 Exportar CSV</button>
-                    </div>
-                    <div class="visual"><div style="overflow:auto; width:100%; height:100%;">{{ preview_table|safe }}</div></div>
-                </div>
-            </div>
-
-            <div class="slide">
-                <div class="header"><h1 class="title">2. Análise Estatística Descritiva</h1></div>
-                <div class="content">
-                    <div class="text">
-                        <h3>Distribuição de Variáveis</h3>
-                        <p>Análise estatística das <strong>features quantitativas</strong>.</p>
-                    </div>
-                    <div class="visual"><div style="width:100%; height:100%; overflow:auto;">{{ stats_table|safe }}</div></div>
-                </div>
-            </div>
-
-            <div class="slide">
-                <div class="header"><h1 class="title">3. Auditoria de Qualidade</h1></div>
-                <div class="content">
-                    <div class="text">
-                        <h3>Identificação de Missing Values</h3>
-                        <p>Varredura de valores ausentes (NaN) no arquivo bruto.</p>
-                        <div style="margin-top: 10px; border-left: 3px solid var(--red); padding-left: 10px;">
-                            <small style="color: var(--red); font-family: 'JetBrains Mono';">[!] Inconsistências detectadas.</small>
-                        </div>
-                    </div>
-                    <div class="visual"><div style="width: 85%; overflow: auto;">{{ null_before|safe }}</div></div>
-                </div>
-            </div>
-
-            <div class="slide">
-                <div class="header"><h1 class="title">4. Sanitização de Dados</h1></div>
-                <div class="content">
-                    <div class="text">
-                        <h3>Pós-Processamento de Nulos</h3>
-                        <p>Resultado após a aplicação do método <strong>Listwise Deletion</strong>.</p>
-                        <div style="margin-top: 10px; border-left: 3px solid var(--green); padding-left: 10px;">
-                            <small style="color: var(--green); font-family: 'JetBrains Mono';">[OK] Dataset validado para ML.</small>
-                        </div>
-                    </div>
-                    <div class="visual"><div style="width: 85%; overflow: auto;">{{ null_after|safe }}</div></div>
-                </div>
-            </div>
-
-            <div class="slide">
-                <div class="header"><h1 class="title">5. Distribuição de Classes</h1></div>
-                <div class="content">
-                    <div class="text">
-                        <h3>Balanceamento de Espécies</h3>
-                        <p>Distribuição volumétrica das classes alvo.</p>
-                    </div>
-                    <div class="visual"><img class="chart-img" data-type="barras" src="/chart/barras?tema=dark"></div>
-                </div>
-            </div>
-
-            <div class="slide">
-                <div class="header"><h1 class="title">6. Correlação de Atributos</h1></div>
-                <div class="content">
-                    <div class="text">
-                        <h3>Mapeamento de Clusters</h3>
-                        <p>Análise bivariada entre bico e nadadeira.</p>
-                    </div>
-                    <div class="visual"><img class="chart-img" data-type="dispersao" src="/chart/dispersao?tema=dark"></div>
-                </div>
-            </div>
-
-            <div class="slide">
-                <div class="header"><h1 class="title">7. Engenharia de Atributos</h1></div>
-                <div class="content">
-                    <div class="text">
-                        <h3>Transformações e Codificação</h3>
-                        <p>Execução do pipeline para compatibilidade algorítmica.</p>
-                    </div>
-                    <div class="pipeline">
-                        <div class="card"><h4>Limpeza</h4><p>Remoção de NaNs.</p></div>
-                        <div class="card"><h4>Encoding</h4><p>Labels numéricos.</p></div>
-                        <div class="card"><h4>Dummies</h4><p>Vetores binários.</p></div>
-                        <div class="card"><h4>Scaling</h4><p>Normalização.</p></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="slide">
-                <div class="header"><h1 class="title">8. Análise de Multicolinearidade</h1></div>
-                <div class="content">
-                    <div class="text">
-                        <h3>Matriz de Correlação de Pearson</h3>
-                        <p>A análise revela que o <strong>Comprimento da Nadadeira (0.85)</strong> é o principal preditor.</p>
-                    </div>
-                    <div class="visual"><img class="chart-img" data-type="heatmap" src="/chart/heatmap?tema=dark"></div>
-                </div>
-            </div>
-
-            <div class="slide">
-                <div style="flex:1; display:flex; flex-direction:column; justify-content:center; text-align:center; align-items:center;">
-                    <img src="/static/img/pinc.png" id="final-penguin" class="pin-logo" style="width: 140px; height: 140px; margin: 0 auto 20px auto;">
-                    <h1 class="title" style="font-size: 64px;">Pipeline Concluído</h1>
-                    <p style="font-size: 24px; color: var(--pink);">Model Insights & Closure</p>
-                </div>
-            </div>
-
-            <div id="view-contato" class="slide">
-    <div class="header">
-        <img src="/static/img/pinc.png" id="logo-img-contato" class="pin-logo" alt="Logo Penguin">
-        <h1 class="title">Sistemas Finalizados // Contato</h1>
-    </div>
-
-    <div class="content" style="display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 40px;">
-        
-        <div class="profile-header">
-            <h2 style="color: var(--purple); font-family: 'JetBrains Mono'; font-size: 2.2rem; margin-bottom: 5px;">Kaíque Nunes</h2>
-            <p style="color: var(--cyan); font-family: 'JetBrains Mono'; font-size: 1.1rem;">Estudante de Ciência de Dados | Desenvolvedor</p>
-        </div>
-
-        <div class="contact-grid">
-            <a href="https://www.linkedin.com/in/kaique-nunes-vasconcelos-fraga-580867286/" target="_blank" class="contact-card">
-                <div class="card-icon" style="color: #0077b5;">🔗</div>
-                <div class="card-info">
-                    <h4>LinkedIn</h4>
-                    <p>Conectar na Rede</p>
-                </div>
-            </a>
-
-            <a href="https://github.com/0110101101100001" target="_blank" class="contact-card">
-                <div class="card-icon" style="color: var(--foreground);">💻</div>
-                <div class="card-info">
-                    <h4>GitHub</h4>
-                    <p>Ver Repositórios</p>
-                </div>
-            </a>
-
-            <a href="mailto:kaiquenvf@gmail.com" class="contact-card">
-                <div class="card-icon" style="color: var(--red);">✉️</div>
-                <div class="card-info">
-                    <h4>E-mail</h4>
-                    <p>Enviar Mensagem</p>
-                </div>
-            </a>
-        </div>
-
-        <div class="footer-note" style="border-top: 1px solid var(--border-color); padding-top: 20px; width: 60%;">
-            <p style="font-family: 'JetBrains Mono'; font-size: 0.8rem; color: var(--comment);">
-                [STATUS]: Sistema operacional estável. Pronto para novas implementações.
-            </p>
-        </div>
-    </div>
-</div>
-
-
-            <div id="console" class="terminal-console">
-                <div class="log-system">[SYSTEM] Console inicializado... OK</div>
-            </div>
-            <div class="controls">
-                <button id="pB" class="btn-main" onclick="move(-1)" disabled>Anterior</button>
-                <span id="txtP" style="font-weight:bold;">1 de 10</span>
-                <button id="nB" class="btn-main" onclick="move(1)">Próximo</button>
-            </div>
-        </div>
-
-        <div id="view-home" style="display:flex; flex:1; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding: 40px;">
-            <img src="/static/img/pinc.png" class="pin-logo" style="width:100px; height:100px; margin-bottom:20px;">
-            <h1 class="title" style="font-size: 48px; margin:0;">DataLens Dashboard</h1>
-            <p style="color: var(--pink); font-size: 20px; font-family: 'JetBrains Mono';">v1.5 // Inteligência de Dados & Automação</p>
-            <p style="max-width: 600px; line-height: 1.6; margin-top: 20px;">
-                Bem-vindo ao seu ecossistema de dados. Utilize o menu lateral para explorar a análise dos <strong>Palmer Penguins</strong> ou processe seus próprios arquivos na ferramenta de limpeza.
-            </p>
-        </div>
-
-        <div id="view-wiki" style="display:none; flex:1; flex-direction:column; padding:20px; overflow-y: auto;">
-    <div class="header" style="margin-bottom: 20px;">
-        <h1 class="title">Documentação de Variáveis</h1>
-    </div>
-    
-    <div class="content" style="display: block; width: 100%;">
-        <p style="margin-bottom: 25px; color: var(--comment); font-family: 'JetBrains Mono';">
-            // Metadados do Dataset Palmer Penguins
-        </p>
-        
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
-            <div class="card" style="border: 1px solid var(--border-color); padding: 20px; background: rgba(0,0,0,0.2); border-radius: 8px; border-left: 4px solid var(--green);">
-                <h4 style="color: var(--green); margin-top: 0; font-family: 'JetBrains Mono';">species</h4>
-                <p style="font-size: 13px; line-height: 1.5;">Espécie alvo do pinguim: <strong>Adélie, Chinstrap ou Gentoo</strong>. No Machine Learning, esta é a nossa classe preditiva (Target).</p>
-            </div>
-
-            <div class="card" style="border: 1px solid var(--border-color); padding: 20px; background: rgba(0,0,0,0.2); border-radius: 8px; border-left: 4px solid var(--pink);">
-                <h4 style="color: var(--pink); margin-top: 0; font-family: 'JetBrains Mono';">bill_length_mm</h4>
-                <p style="font-size: 13px; line-height: 1.5;">Comprimento do culmen (crista superior do bico). É uma medida crucial para diferenciar a dieta e o nicho ecológico.</p>
-            </div>
-
-            <div class="card" style="border: 1px solid var(--border-color); padding: 20px; background: rgba(0,0,0,0.2); border-radius: 8px; border-left: 4px solid var(--yellow);">
-                <h4 style="color: var(--yellow); margin-top: 0; font-family: 'JetBrains Mono';">bill_depth_mm</h4>
-                <p style="font-size: 13px; line-height: 1.5;">Altura vertical do bico. Espécies como o Adélie tendem a ter bicos mais "altos" e curtos em comparação ao Gentoo.</p>
-            </div>
-
-            <div class="card" style="border: 1px solid var(--border-color); padding: 20px; background: rgba(0,0,0,0.2); border-radius: 8px; border-left: 4px solid var(--cyan);">
-                <h4 style="color: var(--cyan); margin-top: 0; font-family: 'JetBrains Mono';">flipper_length_mm</h4>
-                <p style="font-size: 13px; line-height: 1.5;">Comprimento da nadadeira em milímetros. É o atributo com maior correlação positiva com o tamanho geral do corpo.</p>
-            </div>
-
-            <div class="card" style="border: 1px solid var(--border-color); padding: 20px; background: rgba(0,0,0,0.2); border-radius: 8px; border-left: 4px solid var(--purple);">
-                <h4 style="color: var(--purple); margin-top: 0; font-family: 'JetBrains Mono';">body_mass_g</h4>
-                <p style="font-size: 13px; line-height: 1.5;">Massa corporal total em gramas. Essencial para análises de dimorfismo sexual e saúde da colônia.</p>
-            </div>
-
-            <div class="card" style="border: 1px solid var(--border-color); padding: 20px; background: rgba(0,0,0,0.2); border-radius: 8px; border-left: 4px solid var(--orange);">
-                <h4 style="color: var(--orange); margin-top: 0; font-family: 'JetBrains Mono';">island</h4>
-                <p style="font-size: 13px; line-height: 1.5;">Localização geográfica: <strong>Biscoe, Dream ou Torgersen</strong>. Indica a origem do exemplar coletado.</p>
-            </div>
-        </div>
-    </div>
-</div>
-
-        <div id="view-limpeza" style="display:none; flex:1; flex-direction:column; padding:20px; overflow-y: auto;">
-    <div class="header">
-        <h1 class="title">Processamento de Dados</h1>
-    </div>
-
-    <div class="content">
-        <div class="form-ui" style="border: 2px dashed var(--green); padding: 30px; text-align: center; width: 100%;">
-            <h2 style="color: var(--green); margin-top: 0;">⚡ Sanitização de CSV</h2>
-            <p>Suba o dataset bruto e o sistema removerá valores nulos (NaN) automaticamente.</p>
-
-            <div style="margin: 20px 0;">
-                <label for="csv_file" class="nav-btn" style="display: inline-block; width: auto; cursor: pointer; text-align: center;">
-                    # 📁 SELECIONAR ARQUIVO .CSV [v1.1]
-                </label>
-                <input type="file" id="csv_file" accept=".csv" style="display: none;" 
-                       onchange="addLog('Arquivo carregado: ' + this.files[0].name, 'info'); document.getElementById('file-name-display').innerText = this.files[0].name;">
-                
-                <p id="file-name-display" style="font-family: 'JetBrains Mono'; font-size: 0.8rem; color: var(--comment); margin-top: 10px;">
-                    Aguardando arquivo...
+    <main class="container">
+        <!-- ============================ HOME ============================ -->
+        <section id="view-home" class="view active">
+            <div class="home">
+                <img src="{{ url_for('static', filename='img/pinc.png') }}" class="pin-logo pin-logo-lg" alt="">
+                <h1 class="title title-xl">DataLens Dashboard</h1>
+                <p class="subtitle">v2.0 // Palmer Penguins: EDA &amp; classificação</p>
+                <p class="lead">
+                    Análise exploratória e modelo de classificação de espécies sobre o dataset
+                    <strong>Palmer Penguins</strong> (Gorman et al., 2014). Use o menu para navegar pelo tour,
+                    explorar os dados de forma interativa ou testar o classificador.
                 </p>
+                <div class="kpi-grid">
+                    <div class="kpi"><span class="kpi-value">{{ resumo.brutos }}</span><span class="kpi-label">registros brutos</span></div>
+                    <div class="kpi"><span class="kpi-value">{{ resumo.limpos }}</span><span class="kpi-label">registros válidos</span></div>
+                    <div class="kpi"><span class="kpi-value">{{ resumo.especies }}</span><span class="kpi-label">espécies</span></div>
+                    <div class="kpi"><span class="kpi-value">{{ resumo.ilhas }}</span><span class="kpi-label">ilhas</span></div>
+                    <div class="kpi accent"><span class="kpi-value">{{ '%.1f'|format(resumo.acuracia * 100) }}%</span><span class="kpi-label">acurácia (CV 5-fold)</span></div>
+                </div>
+                <div class="home-actions">
+                    <button class="btn-main" data-goto="slides">iniciar tour</button>
+                    <button class="btn-ghost" data-goto="predict">testar modelo</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================ SLIDES ============================ -->
+        <section id="view-slides" class="view">
+            <div class="slides">
+                <div class="slide active">
+                    <div class="header">
+                        <img src="{{ url_for('static', filename='img/pinc.png') }}" class="pin-logo" alt="">
+                        <h1 class="title">Expedição Palmer Penguins</h1>
+                    </div>
+                    <div class="content">
+                        <div class="text">
+                            <h2 class="hero">Ciência de Dados na Antártica</h2>
+                            <p class="mono cyan">Pipeline de Analytics | Por Kaíque Nunes</p>
+                            <p>
+                                Medidas de 344 pinguins coletadas entre 2007 e 2009 pela Dra. Kristen Gorman
+                                na Estação Palmer (LTER), em três ilhas do Arquipélago Palmer.
+                                O objetivo: entender as diferenças morfológicas entre Adélie, Chinstrap e Gentoo
+                                e treinar um classificador de espécie.
+                            </p>
+                        </div>
+                        <div class="visual map-frame">
+                            <iframe title="Mapa do Arquipélago Palmer" loading="lazy"
+                                src="https://www.google.com/maps/embed?pb=!1m14!1m12!1m3!1d100000!2d-64.05!3d-64.77!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!5e0!3m2!1spt-BR!2sbr!4v123456789"
+                                allowfullscreen></iframe>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="slide">
+                    <div class="header"><h1 class="title">1. Ingestão e Pré-visualização</h1></div>
+                    <div class="content">
+                        <div class="text">
+                            <h3>Amostra do dataset bruto</h3>
+                            <p>Primeiras linhas de <code>penguins.csv</code>: {{ resumo.brutos }} registros, 7 colunas.
+                               <em>culmen</em> é a crista superior do bico.</p>
+                            <div class="btn-row">
+                                <a class="btn-main" href="/download">csv bruto</a>
+                                <a class="btn-ghost" href="/download/limpo">csv limpo</a>
+                            </div>
+                        </div>
+                        <div class="visual"><div class="table-wrap">{{ preview_table|safe }}</div></div>
+                    </div>
+                </div>
+
+                <div class="slide">
+                    <div class="header"><h1 class="title">2. Estatística Descritiva</h1></div>
+                    <div class="content">
+                        <div class="text">
+                            <h3>Distribuição das variáveis</h3>
+                            <p>Resumo das <strong>features quantitativas</strong> após a limpeza.
+                               Note a escala: massa corporal em milhares de gramas, bico em dezenas de milímetros,
+                               o que justifica a padronização antes da modelagem.</p>
+                        </div>
+                        <div class="visual"><div class="table-wrap">{{ stats_table|safe }}</div></div>
+                    </div>
+                </div>
+
+                <div class="slide">
+                    <div class="header"><h1 class="title">3. Auditoria de Qualidade</h1></div>
+                    <div class="content">
+                        <div class="text">
+                            <h3>Valores ausentes</h3>
+                            <p>Contagem de nulos no arquivo bruto. O campo <code>sex</code> também contém um valor
+                               inválido (<code>"."</code>), tratado aqui como ausente.</p>
+                            <p class="mono red">[!] {{ resumo.removidos }} registros com inconsistências.</p>
+                        </div>
+                        <div class="visual"><div class="table-wrap narrow">{{ null_before|safe }}</div></div>
+                    </div>
+                </div>
+
+                <div class="slide">
+                    <div class="header"><h1 class="title">4. Sanitização</h1></div>
+                    <div class="content">
+                        <div class="text">
+                            <h3>Listwise deletion</h3>
+                            <p>Linhas com qualquer valor ausente foram removidas: {{ resumo.brutos }} → {{ resumo.limpos }}
+                               registros ({{ '%.1f'|format(resumo.removidos / resumo.brutos * 100) }}% descartados).
+                               Com perda tão pequena, imputação não traria ganho relevante.</p>
+                            <p class="mono green">[OK] Zero nulos restantes.</p>
+                        </div>
+                        <div class="visual"><div class="table-wrap narrow">{{ null_after|safe }}</div></div>
+                    </div>
+                </div>
+
+                <div class="slide">
+                    <div class="header"><h1 class="title">5. Distribuição de Classes</h1></div>
+                    <div class="content">
+                        <div class="text">
+                            <h3>Balanceamento de espécies</h3>
+                            <p>Adélie é a classe majoritária e Chinstrap a minoritária. O desbalanceamento é moderado;
+                               por isso a validação cruzada é <strong>estratificada</strong>.</p>
+                        </div>
+                        <div class="visual"><img class="chart-img" data-chart="barras" alt="Contagem por espécie"></div>
+                    </div>
+                </div>
+
+                <div class="slide">
+                    <div class="header"><h1 class="title">6. Relações entre Atributos</h1></div>
+                    <div class="content">
+                        <div class="text">
+                            <h3>Pairplot</h3>
+                            <p>Dispersão de todos os pares de features numéricas. Gentoo se separa claramente
+                               por nadadeira e massa; Adélie e Chinstrap se distinguem pelo comprimento do bico.</p>
+                        </div>
+                        <div class="visual"><img class="chart-img" data-chart="dispersao" alt="Pairplot das features"></div>
+                    </div>
+                </div>
+
+                <div class="slide">
+                    <div class="header"><h1 class="title">7. Engenharia de Atributos</h1></div>
+                    <div class="content">
+                        <div class="text">
+                            <h3>Pipeline scikit-learn</h3>
+                            <p>As etapas abaixo rodam dentro de um <code>Pipeline</code>, o que evita vazamento de dados
+                               entre treino e validação.</p>
+                        </div>
+                        <div class="pipeline">
+                            <div class="card"><h4>1. Limpeza</h4><p>"." → NaN, remoção de linhas incompletas.</p></div>
+                            <div class="card"><h4>2. One-Hot</h4><p><code>island</code> e <code>sex</code> viram vetores binários.</p></div>
+                            <div class="card"><h4>3. Scaling</h4><p><code>StandardScaler</code> nas 4 medidas numéricas.</p></div>
+                            <div class="card"><h4>4. Modelo</h4><p>Random Forest com 200 árvores.</p></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="slide">
+                    <div class="header"><h1 class="title">8. Correlação</h1></div>
+                    <div class="content">
+                        <div class="text">
+                            <h3>Matriz de Pearson</h3>
+                            <p>Par mais correlacionado: <strong>{{ resumo.top_corr }}</strong>
+                               (|r| = {{ '%.2f'|format(resumo.top_corr_valor) }}).
+                               As colunas <code>is_*</code> mostram quais medidas mais se associam a cada espécie.</p>
+                        </div>
+                        <div class="visual"><img class="chart-img" data-chart="heatmap" alt="Matriz de correlação"></div>
+                    </div>
+                </div>
+
+                <div class="slide">
+                    <div class="header"><h1 class="title">9. Avaliação do Modelo</h1></div>
+                    <div class="content">
+                        <div class="text">
+                            <h3>Validação cruzada</h3>
+                            <p>Acurácia média de <strong>{{ '%.1f'|format(resumo.acuracia * 100) }}%</strong> em 5 folds estratificados.
+                               Atributo mais importante: <strong>{{ resumo.top_feature }}</strong>.</p>
+                            <div id="importancias" class="bars"></div>
+                        </div>
+                        <div class="visual"><img class="chart-img" data-chart="confusao" alt="Matriz de confusão"></div>
+                    </div>
+                </div>
+
+                <div class="slide">
+                    <div class="header">
+                        <img src="{{ url_for('static', filename='img/pinc.png') }}" class="pin-logo" alt="">
+                        <h1 class="title">Contato</h1>
+                    </div>
+                    <div class="content column">
+                        <div class="profile-header">
+                            <h2>Kaíque Nunes</h2>
+                            <p class="mono cyan">Estudante de Ciência de Dados | Desenvolvedor</p>
+                        </div>
+                        <div class="contact-grid">
+                            <a href="https://www.linkedin.com/in/kaique-nunes-vasconcelos-fraga-580867286/" target="_blank" rel="noopener" class="contact-card">
+                                <div class="card-info"><h4>LinkedIn</h4><p>Conectar na rede</p></div>
+                            </a>
+                            <a href="https://github.com/0110101101100001" target="_blank" rel="noopener" class="contact-card">
+                                <div class="card-info"><h4>GitHub</h4><p>Ver repositórios</p></div>
+                            </a>
+                            <a href="mailto:kaiquenvf@gmail.com" class="contact-card">
+                                <div class="card-info"><h4>E-mail</h4><p>Enviar mensagem</p></div>
+                            </a>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <button class="btn-main" onclick="executarLimpeza()">Executar Limpeza e Baixar</button>
-        </div>
-    </div>
-</div>
+            <div class="controls">
+                <button id="prev" class="btn-main" disabled>← anterior</button>
+                <span id="slide-counter" class="mono"></span>
+                <button id="next" class="btn-main">próximo →</button>
+            </div>
+        </section>
 
-        <div id="view-dinamico" style="display:none; flex:1; flex-direction:column; padding:20px; overflow: hidden;">
-            <div class="header"><h1 class="title">Analisador Dinâmico</h1></div>
+        <!-- ============================ ANALISADOR ============================ -->
+        <section id="view-dinamico" class="view">
+            <div class="header"><h1 class="title">Analisador Interativo</h1></div>
             <div class="content">
-                <div class="text" style="flex:0.4;">
-                    <h3>Filtros de Pipeline</h3>
-                    <label>Métrica (Eixo Y):</label>
-                    <select id="sel-metrica" onchange="updateDinamico()">
-                        <option value="body_mass_g">Massa Corporal</option>
-                        <option value="flipper_length_mm">Comprimento da Nadadeira</option>
+                <div class="text filters">
+                    <label for="sel-tipo">Gráfico</label>
+                    <select id="sel-tipo">
+                        <option value="box">Boxplot</option>
+                        <option value="violin">Violino</option>
+                        <option value="hist">Histograma</option>
+                        <option value="scatter">Dispersão</option>
                     </select>
-                    <label>Ilha:</label>
-                    <select id="sel-ilha" onchange="updateDinamico()">
-                        <option value="Todas">Todas</option>
-                        <option value="Biscoe">Biscoe</option>
-                        <option value="Dream">Dream</option>
-                        <option value="Torgersen">Torgersen</option>
+                    <label for="sel-metrica">Métrica (Y)</label>
+                    <select id="sel-metrica">
+                        {% for col in numeric %}<option value="{{ col }}"{% if col == 'body_mass_g' %} selected{% endif %}>{{ labels[col] }}</option>{% endfor %}
                     </select>
-                    <label>Sexo:</label>
-                    <select id="sel-sexo" onchange="updateDinamico()">
-                        <option value="Todos">Ambos</option>
+                    <div id="x-wrap" hidden>
+                        <label for="sel-x">Métrica (X)</label>
+                        <select id="sel-x">
+                            {% for col in numeric %}<option value="{{ col }}"{% if col == 'flipper_length_mm' %} selected{% endif %}>{{ labels[col] }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <label for="sel-ilha">Ilha</label>
+                    <select id="sel-ilha">
+                        <option value="">Todas</option>
+                        {% for i in islands %}<option value="{{ i }}">{{ i }}</option>{% endfor %}
+                    </select>
+                    <label for="sel-sexo">Sexo</label>
+                    <select id="sel-sexo">
+                        <option value="">Ambos</option>
                         <option value="MALE">Macho</option>
                         <option value="FEMALE">Fêmea</option>
                     </select>
+                    <div id="resumo-filtro" class="table-wrap"></div>
                 </div>
-                <div class="visual" style="flex:1.6;">
-                    <img id="img-dinamica" class="chart-img" src="/chart/dinamico?tema=dark">
-                </div>
+                <div class="visual"><div id="plot-dinamico" class="plot"></div></div>
             </div>
-        </div>
+        </section>
 
-        <div id="view-predict" style="display:none; flex:1; justify-content:center; align-items:center;">
-            <div class="form-ui">
-                <h2 style="color: var(--pink);">🤖 Motor de Inferência</h2>
-                <input type="number" id="f" placeholder="Nadadeira (mm)">
-                <input type="number" id="b" placeholder="Bico (mm)">
-                <button class="btn-main" style="width:100%" onclick="pre()">Executar Predict</button>
-                <div id="res" style="margin-top:20px; font-weight:bold; font-size:18px; color:var(--pink);"></div>
+        <!-- ============================ PREDIÇÃO ============================ -->
+        <section id="view-predict" class="view">
+            <div class="header"><h1 class="title">Classificador de Espécie</h1></div>
+            <div class="content">
+                <form id="form-predict" class="text form-ui" novalidate>
+                    <div class="form-grid">
+                        {% for col in numeric %}
+                        <div>
+                            <label for="in-{{ col }}">{{ labels[col] }}</label>
+                            <input type="number" step="any" min="0" id="in-{{ col }}" name="{{ col }}" required>
+                        </div>
+                        {% endfor %}
+                        <div>
+                            <label for="in-island">Ilha</label>
+                            <select id="in-island" name="island">
+                                {% for i in islands %}<option value="{{ i }}">{{ i }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="in-sex">Sexo</label>
+                            <select id="in-sex" name="sex">
+                                <option value="MALE">Macho</option>
+                                <option value="FEMALE">Fêmea</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="btn-row">
+                        <button type="submit" class="btn-main">classificar</button>
+                        <button type="button" id="btn-exemplo" class="btn-ghost">exemplo aleatório</button>
+                    </div>
+                    <div id="res" class="result" aria-live="polite"></div>
+                </form>
+                <div class="visual"><div id="plot-predict" class="plot"></div></div>
             </div>
-        </div>
-    </div>
+        </section>
 
-    <script>
-        let idx = 0;
-        const slides = document.querySelectorAll('.slide');
-        const consoleElem = document.getElementById('console');
+        <!-- ============================ LIMPEZA ============================ -->
+        <section id="view-limpeza" class="view">
+            <div class="header"><h1 class="title">Limpeza de CSV</h1></div>
+            <div class="content column">
+                <form id="form-limpeza" class="form-ui dropzone">
+                    <h2>Sanitização de CSV</h2>
+                    <p>Envie um CSV (até 5 MB). Linhas com valores ausentes (vazio, <code>NA</code>, <code>null</code>, <code>.</code>, <code>?</code>) serão removidas.</p>
+                    <label for="csv-file" class="btn-ghost file-label">selecionar arquivo</label>
+                    <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+                    <p id="file-name" class="mono muted">nenhum arquivo selecionado</p>
+                    <label class="check"><input type="checkbox" id="chk-dedup" checked> remover linhas duplicadas</label>
+                    <button type="submit" class="btn-main">limpar e baixar</button>
+                    <div id="limpeza-res" class="result" aria-live="polite"></div>
+                </form>
+            </div>
+        </section>
 
-        function addLog(message, type = 'info') {
-    const time = new Date().toLocaleTimeString('pt-BR', { hour12: false });
-    const logDiv = document.createElement('div');
-    logDiv.className = `log-${type}`;
-    
-    // Adiciona um prefixo de console estilo Linux
-    const prefix = `<span style="color: #6272a4;">${time}</span> <span style="color: var(--pink);">[kaique@antartica ~]$</span> `;
-    
-    logDiv.innerHTML = `${prefix} [${type.toUpperCase()}] ${message}`;
-    consoleElem.appendChild(logDiv);
-    consoleElem.scrollTop = consoleElem.scrollHeight;
-}
+        <!-- ============================ WIKI ============================ -->
+        <section id="view-wiki" class="view">
+            <div class="header"><h1 class="title">Dicionário de Variáveis</h1></div>
+            <p class="mono muted">// Metadados do dataset Palmer Penguins</p>
+            <div class="wiki-grid">
+                <div class="card wiki" style="--c: var(--green)"><h4>species</h4><p>Espécie: <strong>Adelie, Chinstrap ou Gentoo</strong>. Variável alvo (target) do classificador.</p></div>
+                <div class="card wiki" style="--c: var(--orange)"><h4>island</h4><p>Ilha de coleta: <strong>Biscoe, Dream ou Torgersen</strong>. Gentoo só ocorre em Biscoe; Chinstrap só em Dream.</p></div>
+                <div class="card wiki" style="--c: var(--pink)"><h4>culmen_length_mm</h4><p>Comprimento do cúlmen (crista superior do bico). Principal atributo para separar Adélie de Chinstrap.</p></div>
+                <div class="card wiki" style="--c: var(--yellow)"><h4>culmen_depth_mm</h4><p>Altura vertical do bico. Gentoo tem bicos mais finos que Adélie e Chinstrap.</p></div>
+                <div class="card wiki" style="--c: var(--cyan)"><h4>flipper_length_mm</h4><p>Comprimento da nadadeira. Fortemente correlacionado com a massa corporal.</p></div>
+                <div class="card wiki" style="--c: var(--purple)"><h4>body_mass_g</h4><p>Massa corporal em gramas. Útil para análises de dimorfismo sexual.</p></div>
+                <div class="card wiki" style="--c: var(--red)"><h4>sex</h4><p><strong>MALE</strong> ou <strong>FEMALE</strong>. Contém 10 nulos e um valor inválido (<code>.</code>) no arquivo bruto.</p></div>
+            </div>
+        </section>
 
-        function tab(t) {
-    // 1. Adiciona 'view-wiki' na lista
-    const views = ['view-home', 'slides-wrapper', 'view-limpeza', 'view-dinamico', 'view-predict', 'view-mapa', 'view-wiki'];
-    views.forEach(v => {
-        const el = document.getElementById(v);
-        if(el) el.style.display = 'none';
-    });
+        <div id="console" class="terminal-console" aria-live="off"></div>
+    </main>
 
-    const target = (t === 'slides') ? 'slides-wrapper' : `view-${t}`;
-    const targetEl = document.getElementById(target);
-    if(targetEl) targetEl.style.display = 'flex';
-
-    // 2. Mapeia o botão 'wiki' para 'nWiki'
-    document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
-    const btnMap = { 
-        'home': 'nHome', 
-        'slides': 'nS', 
-        'limpeza': 'nL', 
-        'dinamico': 'nD', 
-        'predict': 'nP', 
-        'mapa': 'nMap',
-        'wiki': 'nWiki' 
-    };
-    
-    const activeBtn = document.getElementById(btnMap[t]);
-    if(activeBtn) activeBtn.classList.add('active');
-
-    if(t === 'dinamico') updateDinamico();
-    addLog(`Interface: Módulo ${t.toUpperCase()} carregado.`, 'info');
-}
-
-        function move(d) {
-            slides[idx].classList.remove('active');
-            idx += d;
-            slides[idx].classList.add('active');
-            document.getElementById('pB').disabled = idx === 0;
-            document.getElementById('nB').disabled = idx === slides.length - 1;
-            document.getElementById('txtP').innerText = `${idx + 1} de ${slides.length}`;
-            
-            const img = slides[idx].querySelector('.chart-img');
-            if (img) {
-                const tema = document.body.classList.contains('light-mode') ? 'light' : 'dark';
-                img.src = `/chart/${img.getAttribute('data-type')}?tema=${tema}&t=${Date.now()}`;
-            }
-            addLog(`Navegando: slide ${idx + 1}`, 'info');
-        }
-
-        function updateDinamico() {
-            const m = document.getElementById('sel-metrica').value;
-            const i = document.getElementById('sel-ilha').value;
-            const s = document.getElementById('sel-sexo').value;
-            const t = document.body.classList.contains('light-mode') ? 'light' : 'dark';
-            document.getElementById('img-dinamica').src = `/chart/dinamico?metrica=${m}&ilha=${i}&sexo=${s}&tema=${t}&t=${Date.now()}`;
-        }
-
-        function toggleTheme() {
-    document.body.classList.toggle('light-mode');
-    const isLight = document.body.classList.contains('light-mode');
-    
-    // Ajuste do filtro do mapa no Slide 1
-    const mapImg = document.getElementById('map-img-slide');
-    if (mapImg) {
-        mapImg.style.filter = isLight 
-            ? "contrast(1.1) brightness(1.1) grayscale(0%) invert(0%)" // Normal
-            : "contrast(1.2) brightness(0.8) grayscale(100%) invert(100%)"; // Tático
-    }
-    
-    // Atualiza logs e ícones
-    addLog(`Interface alterada para modo ${isLight ? 'claro' : 'escuro'}`, 'system');
-}
-
-        async function pre() {
-            const f = document.getElementById('f').value;
-            const b = document.getElementById('b').value;
-            if(!f || !b) return;
-            const r = await fetch('/predict', {
-                method:'POST', headers:{'Content-Type':'application/json'},
-                body:JSON.stringify({flipper:f, bill_len:b})
-            });
-            const d = await r.json();
-            document.getElementById('res').innerHTML = `Resultado: ${d.especie}<br><small>${d.explica}</small>`;
-            addLog(`IA Predição: ${d.especie}`, 'model');
-        }
-
-        window.onload = () => {
-    // 1. Sequência de Boot (Mensagens iniciais no terminal)
-    const bootSequence = [
-        { msg: "Iniciando Kernel PalmerOS v1.5...", type: "system" },
-        { msg: "Carregando módulos de Data Science (Pandas, Scikit-Learn)...", type: "info" },
-        { msg: "Conectando ao dataset: palmer_penguins_raw.csv", type: "info" },
-        { msg: "Dataset carregado: 344 registros encontrados.", type: "info" },
-        { msg: "Motor de Inferência IA pronto para predição.", type: "model" },
-        { msg: "Sistema pronto. Aguardando comando do usuário...", type: "system" }
-    ];
-
-    bootSequence.forEach((item, index) => {
-        setTimeout(() => {
-            addLog(item.msg, item.type);
-        }, index * 600); // Aparece uma mensagem a cada 600ms
-    });
-
-    // 2. Interatividade dos Inputs (Logs disparados ao clicar nos campos)
-    const inputF = document.getElementById('f');
-    const inputB = document.getElementById('b');
-
-    // Verificamos se os IDs 'f' e 'b' existem no HTML antes de aplicar o listener
-    if (inputF) {
-        inputF.addEventListener('focus', () => 
-            addLog("Aguardando entrada: Flipper Length (mm)", "info")
-        );
-    }
-    
-    if (inputB) {
-        inputB.addEventListener('focus', () => 
-            addLog("Aguardando entrada: Bill Length (mm)", "info")
-        );
-    }
-};
-
-    function toggleSidebar() {
-    const menu = document.querySelector('.nav-menu');
-    const overlay = document.getElementById('menu-overlay');
-    
-    // Adiciona ou remove a classe 'active' para disparar a animação
-    menu.classList.toggle('active');
-    overlay.classList.toggle('active');
-    
-    // Log no seu console de terminal estilo hacker
-    const isOpen = menu.classList.contains('active');
-    addLog(`Menu Lateral: ${isOpen ? 'ABERTO' : 'FECHADO'}`, 'system');
-}
-
-// Opcional: Fechar o menu automaticamente ao clicar em uma opção
-document.querySelectorAll('.nav-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-        if(window.innerWidth <= 768) toggleSidebar();
-    });
-});
-
-    </script>
+    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </body>
 </html>

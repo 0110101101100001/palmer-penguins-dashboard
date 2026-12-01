@@ -1,59 +1,71 @@
-# 🐧 Palmer Penguins | DataLens Dashboard v1.5
+# Palmer Penguins | DataLens Dashboard v2.0
 
-![Python](https://img.shields.io/badge/Python-3.9+-blue.svg)
-![Flask](https://img.shields.io/badge/Flask-2.0+-green.svg)
-![Machine Learning](https://img.shields.io/badge/ML-Scikit--Learn-orange.svg)
+![Python](https://img.shields.io/badge/Python-3.11+-blue.svg)
+![Flask](https://img.shields.io/badge/Flask-3.1-green.svg)
+![scikit-learn](https://img.shields.io/badge/ML-scikit--learn-orange.svg)
 ![UI](https://img.shields.io/badge/UI-Dracula%20Theme-bd93f9.svg)
 
-O **DataLens Dashboard** é um ecossistema completo de análise e predição baseado no dataset *Palmer Penguins*. Desenvolvido com uma estética de terminal e IDE, o projeto integra processamento de dados, visualização estatística e inteligência artificial em uma interface reativa.
+Dashboard web de análise exploratória e classificação de espécies sobre o dataset
+[Palmer Penguins](https://allisonhorst.github.io/palmerpenguins/) (Gorman et al., 2014).
 
-## 🚀 Funcionalidades Principais
+## Funcionalidades
 
-### 📊 Pipeline de Analytics
-- **Tour do Projeto:** 11 slides detalhando desde a ingestão até os insights do modelo.
-- **Analisador Dinâmico:** Filtros em tempo real para métricas, ilhas e sexo dos pinguins.
-- **Engenharia de Atributos:** Visualização moderna do fluxo de tratamento de dados (Scaling, Encoding, Dummies).
+| Módulo | O que faz |
+|---|---|
+| **Início** | KPIs do dataset (registros brutos/válidos, espécies, ilhas) e acurácia do modelo. |
+| **Tour** | 11 slides: ingestão, estatística descritiva, auditoria de nulos, limpeza, distribuição de classes, pairplot, pipeline, correlação e avaliação do modelo. Navegação por teclado (← →). |
+| **Analisador** | Gráficos interativos (Plotly): boxplot, violino, histograma e dispersão, com filtros de ilha e sexo e tabela-resumo por espécie (n, média, mediana, desvio padrão). |
+| **Predição** | Classificador Random Forest com as 4 medidas + ilha + sexo. Retorna probabilidade por espécie, avisa quando a entrada está fora da faixa observada e plota a amostra sobre o dataset. Botão de exemplo aleatório. |
+| **Limpar CSV** | Upload de qualquer CSV (até 5 MB): remove linhas com nulos (`""`, `NA`, `.`, `null`, `?`…) e, opcionalmente, duplicatas. Mostra o relatório e baixa o arquivo limpo. |
+| **Dicionário** | Descrição de cada variável. |
 
-### 🤖 Inteligência Artificial
-- **Motor de Inferência:** Predição de espécie baseada em medidas de nadadeira e bico utilizando algoritmos de Machine Learning.
-- **Terminal de Logs:** Sistema de logs em tempo real que monitora todas as ações do usuário e processos de boot.
+Tema claro/escuro persistente (localStorage), layout responsivo com menu retrátil e console de eventos.
 
-### 🎨 UI/UX Moderna
-- **Dual-Mode:** Troca dinâmica entre o tema **Dracula (Dark)** e **Clean (Light)**.
-- **Estética Hacker:** Uso da tipografia *JetBrains Mono* e elementos de design inspirados em editores de código.
+## Modelo
 
-## 🛠️ Stack Tecnológica
+- `Pipeline`: `StandardScaler` (numéricas) + `OneHotEncoder` (`island`, `sex`) + `RandomForestClassifier(n_estimators=200)`.
+- Avaliação: validação cruzada estratificada de 5 folds (≈ 99% de acurácia).
+- Limpeza: o valor inválido `"."` em `sex` é tratado como nulo; linhas incompletas são removidas (344 → 333).
+- Treinado no boot do servidor (~3 s); gráficos matplotlib são cacheados em memória por tema.
 
-* **Backend:** Python e Micro-framework Flask.
-* **Data Science:** Pandas para manipulação, NumPy para cálculos estatísticos e Scikit-Learn para o modelo preditivo.
-* **Frontend:** HTML5, CSS3 (com Glassmorphism e Variáveis Dinâmicas) e JavaScript (Vanilla).
-* **Visualização:** Plotly.js para gráficos interativos e integração com mapas táticos.
+## API
 
-## 📦 Como Instalar e Rodar
+| Rota | Método | Descrição |
+|---|---|---|
+| `/api/data` | GET | Dataset limpo em JSON. |
+| `/api/model` | GET | Métricas: acurácia, matriz de confusão, importâncias. |
+| `/predict` | POST | JSON com `culmen_length_mm`, `culmen_depth_mm`, `flipper_length_mm`, `body_mass_g`, `island`, `sex`. |
+| `/limpar-dataset` | POST | `multipart/form-data` com `file` (e `dedup=1` opcional). |
+| `/chart/<barras\|dispersao\|heatmap\|confusao>?tema=dark\|light` | GET | PNG dos gráficos do tour. |
+| `/download`, `/download/limpo` | GET | CSV bruto / limpo. |
 
-1. **Clone o repositório:**
-   ```bash
-   git clone [https://github.com/0110101101100001/palmer-penguins-dashboard.git](https://github.com/0110101101100001/palmer-penguins-dashboard.git)
+## Como rodar
 
-2. **Instale as dependências:**
-   ```bash
-   pip install -r requirements.txt
+```bash
+git clone https://github.com/0110101101100001/palmer-penguins-dashboard.git
+cd palmer-penguins-dashboard
+pip install -r requirements.txt
+python app.py            # http://127.0.0.1:5000
+```
 
-3. **Inicie o servidor:**
-   ```bash
-   python app.py
+Produção (ex.: Render):
 
-4. **Acesse no navegador:**
-   http://127.0.0.1:5000
+```bash
+gunicorn app:app
+```
 
-👤 Autor
+Testes:
 
-Kaíque Nunes Estudante de Ciência de Dados & Desenvolvedor.
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
 
-    LinkedIn: Conectar
+## Stack
 
-    GitHub: 0110101101100001
+Flask · pandas · NumPy · scikit-learn · matplotlib/seaborn (gráficos do tour) · Plotly.js (gráficos interativos) · HTML/CSS/JS sem framework.
 
-    E-mail: kaiquenvf@gmail.com
+## Autor
 
-Este projeto foi desenvolvido como parte de estudos acadêmicos em Ciência de Dados e Desenvolvimento Web.
+**Kaíque Nunes**, estudante de Ciência de Dados e desenvolvedor.
+[LinkedIn](https://www.linkedin.com/in/kaique-nunes-vasconcelos-fraga-580867286/) · [GitHub](https://github.com/0110101101100001) · kaiquenvf@gmail.com
