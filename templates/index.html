@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Dashboard de análise exploratória e classificação do dataset Palmer Penguins.">
+    <meta name="description" content="Dashboard de ciência de dados sobre o dataset Palmer Penguins: EDA, testes de hipótese, PCA, clustering e comparação de modelos de machine learning.">
     <title>Palmer Penguins | DataLens Dashboard</title>
     <link rel="icon" href="{{ url_for('static', filename='img/pinc.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,10 +23,19 @@
     <nav class="nav-menu" aria-label="Navegação principal">
         <button class="nav-btn active" data-view="home">início</button>
         <button class="nav-btn" data-view="slides">tour</button>
-        <button class="nav-btn" data-view="dinamico">analisador</button>
-        <button class="nav-btn" data-view="predict">predição</button>
+        <span class="nav-group">dados</span>
+        <button class="nav-btn" data-view="perfil">perfil</button>
+        <button class="nav-btn" data-view="dinamico">visualizar</button>
         <button class="nav-btn" data-view="limpeza">limpar csv</button>
-        <button class="nav-btn" data-view="wiki">dicionário</button>
+        <span class="nav-group">análise</span>
+        <button class="nav-btn" data-view="estatistica">estatística</button>
+        <button class="nav-btn" data-view="cluster">clusters &amp; pca</button>
+        <span class="nav-group">modelagem</span>
+        <button class="nav-btn" data-view="studio">model studio</button>
+        <button class="nav-btn" data-view="lab">laboratório</button>
+        <button class="nav-btn" data-view="predict">predição</button>
+        <span class="nav-group">referência</span>
+        <button class="nav-btn" data-view="wiki">conceitos</button>
         <button id="theme-toggle" class="nav-btn theme-btn" aria-label="Alternar tema">tema</button>
     </nav>
 
@@ -36,21 +45,22 @@
             <div class="home">
                 <img src="{{ url_for('static', filename='img/pinc.png') }}" class="pin-logo pin-logo-lg" alt="">
                 <h1 class="title title-xl">DataLens Dashboard</h1>
-                <p class="subtitle">v2.0 // Palmer Penguins: EDA &amp; classificação</p>
+                <p class="subtitle">v3.0 // Palmer Penguins: EDA, inferência &amp; machine learning</p>
                 <p class="lead">
-                    Análise exploratória e modelo de classificação de espécies sobre o dataset
-                    <strong>Palmer Penguins</strong> (Gorman et al., 2014). Use o menu para navegar pelo tour,
-                    explorar os dados de forma interativa ou testar o classificador.
+                    Ciclo completo de ciência de dados sobre o dataset <strong>Palmer Penguins</strong> (Gorman et al., 2014):
+                    perfil e limpeza dos dados, testes de hipótese, PCA e clustering, e um Model Studio que treina,
+                    compara e elege o melhor entre 9 algoritmos de classificação.
                 </p>
                 <div class="kpi-grid">
                     <div class="kpi"><span class="kpi-value">{{ resumo.brutos }}</span><span class="kpi-label">registros brutos</span></div>
                     <div class="kpi"><span class="kpi-value">{{ resumo.limpos }}</span><span class="kpi-label">registros válidos</span></div>
                     <div class="kpi"><span class="kpi-value">{{ resumo.especies }}</span><span class="kpi-label">espécies</span></div>
                     <div class="kpi"><span class="kpi-value">{{ resumo.ilhas }}</span><span class="kpi-label">ilhas</span></div>
-                    <div class="kpi accent"><span class="kpi-value">{{ '%.1f'|format(resumo.acuracia * 100) }}%</span><span class="kpi-label">acurácia (CV 5-fold)</span></div>
+                    <div class="kpi accent"><span class="kpi-value" id="kpi-campeao">…</span><span class="kpi-label" id="kpi-campeao-label">treinando 9 modelos</span></div>
                 </div>
                 <div class="home-actions">
                     <button class="btn-main" data-goto="slides">iniciar tour</button>
+                    <button class="btn-ghost" data-goto="studio">model studio</button>
                     <button class="btn-ghost" data-goto="predict">testar modelo</button>
                 </div>
             </div>
@@ -175,7 +185,7 @@
                             <div class="card"><h4>1. Limpeza</h4><p>"." → NaN, remoção de linhas incompletas.</p></div>
                             <div class="card"><h4>2. One-Hot</h4><p><code>island</code> e <code>sex</code> viram vetores binários.</p></div>
                             <div class="card"><h4>3. Scaling</h4><p><code>StandardScaler</code> nas 4 medidas numéricas.</p></div>
-                            <div class="card"><h4>4. Modelo</h4><p>Random Forest com 200 árvores.</p></div>
+                            <div class="card"><h4>4. Modelos</h4><p>9 algoritmos comparados no Model Studio.</p></div>
                         </div>
                     </div>
                 </div>
@@ -194,15 +204,15 @@
                 </div>
 
                 <div class="slide">
-                    <div class="header"><h1 class="title">9. Avaliação do Modelo</h1></div>
+                    <div class="header"><h1 class="title">9. Modelo Campeão</h1></div>
                     <div class="content">
                         <div class="text">
-                            <h3>Validação cruzada</h3>
-                            <p>Acurácia média de <strong>{{ '%.1f'|format(resumo.acuracia * 100) }}%</strong> em 5 folds estratificados.
-                               Atributo mais importante: <strong>{{ resumo.top_feature }}</strong>.</p>
+                            <h3>Seleção por validação cruzada</h3>
+                            <p id="slide-campeao-texto">Aguardando o Model Studio terminar o treino…</p>
                             <div id="importancias" class="bars"></div>
+                            <div class="btn-row"><button class="btn-ghost" data-goto="studio">abrir model studio</button></div>
                         </div>
-                        <div class="visual"><img class="chart-img" data-chart="confusao" alt="Matriz de confusão"></div>
+                        <div class="visual"><div id="plot-slide-cm" class="plot"></div></div>
                     </div>
                 </div>
 
@@ -238,9 +248,49 @@
             </div>
         </section>
 
+        <!-- ============================ PERFIL DE DADOS ============================ -->
+        <section id="view-perfil" class="view">
+            <div class="header"><h1 class="title">Perfil de Dados</h1><span class="tag">data profiling</span></div>
+            <p class="concept">Antes de modelar, mede-se a <strong>qualidade</strong> (completude, duplicatas, outliers) e a <strong>forma</strong> de cada variável (assimetria, curtose, normalidade). Estatísticas sobre o arquivo bruto.</p>
+            <div id="perfil-kpis" class="kpi-grid"></div>
+            <div class="panel"><div class="table-wrap" id="perfil-tabela"></div></div>
+            <div class="grid-2">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h3>Distribuição</h3>
+                        <select id="perfil-var" class="inline">{% for col in numeric %}<option value="{{ col }}">{{ labels[col] }}</option>{% endfor %}</select>
+                    </div>
+                    <div id="plot-perfil-hist" class="plot"></div>
+                    <p class="note">Histograma com curva normal ajustada (mesma média e desvio).</p>
+                </div>
+                <div class="panel">
+                    <div class="panel-head"><h3>Q-Q plot</h3></div>
+                    <div id="plot-perfil-qq" class="plot"></div>
+                    <p class="note">Pontos sobre a diagonal indicam normalidade; curvas nas pontas indicam caudas pesadas ou assimetria.</p>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h3>Matriz de correlação</h3>
+                        <select id="corr-metodo" class="inline">
+                            <option value="pearson">Pearson (linear)</option>
+                            <option value="spearman">Spearman (postos)</option>
+                            <option value="kendall">Kendall (concordância)</option>
+                        </select>
+                    </div>
+                    <div id="plot-corr" class="plot"></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-head"><h3>Valores ausentes</h3></div>
+                    <div id="plot-nulos" class="plot"></div>
+                </div>
+            </div>
+        </section>
+
         <!-- ============================ ANALISADOR ============================ -->
         <section id="view-dinamico" class="view">
-            <div class="header"><h1 class="title">Analisador Interativo</h1></div>
+            <div class="header"><h1 class="title">Visualizador Interativo</h1><span class="tag">EDA</span></div>
             <div class="content">
                 <div class="text filters">
                     <label for="sel-tipo">Gráfico</label>
@@ -277,11 +327,179 @@
             </div>
         </section>
 
+        <!-- ============================ ESTATÍSTICA ============================ -->
+        <section id="view-estatistica" class="view">
+            <div class="header"><h1 class="title">Estatística Inferencial</h1><span class="tag">testes de hipótese</span></div>
+            <p class="concept">Cada teste parte de uma hipótese nula (H₀: "não há diferença/associação"). Se o <strong>p-valor</strong> for menor que α = 0,05, rejeita-se H₀. O p-valor diz se o efeito existe; o <strong>tamanho de efeito</strong> (η², V de Cramér, d de Cohen) diz se ele importa.</p>
+
+            <div class="panel">
+                <h3>ANOVA de um fator: as espécies diferem em cada medida?</h3>
+                <p class="note">Pressupostos: normalidade por grupo (Shapiro-Wilk) e variâncias iguais (Levene). Quando violados, o teste não paramétrico de Kruskal-Wallis serve de confirmação. η² = proporção da variância explicada pela espécie.</p>
+                <div class="table-wrap" id="tab-anova"></div>
+            </div>
+            <div class="grid-2">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h3>Post-hoc de Tukey (HSD)</h3>
+                        <select id="tukey-var" class="inline">{% for col in numeric %}<option value="{{ col }}">{{ labels[col] }}</option>{% endfor %}</select>
+                    </div>
+                    <p class="note">A ANOVA diz que algum grupo difere; Tukey diz quais pares, controlando o erro tipo I das comparações múltiplas.</p>
+                    <div class="table-wrap" id="tab-tukey"></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-head"><h3>Qui-quadrado de independência</h3></div>
+                    <p class="note">Testa se variáveis categóricas estão associadas à espécie. V de Cramér: 0 = independência, 1 = associação perfeita.</p>
+                    <div class="table-wrap" id="tab-chi"></div>
+                    <div id="plot-chi" class="plot plot-sm"></div>
+                </div>
+            </div>
+            <div class="panel">
+                <h3>Dimorfismo sexual: teste t de Welch (machos × fêmeas)</h3>
+                <p class="note">Welch não assume variâncias iguais. d de Cohen: 0,2 pequeno · 0,5 médio · 0,8 grande.</p>
+                <div class="table-wrap" id="tab-dimorfismo"></div>
+            </div>
+        </section>
+
+        <!-- ============================ NÃO SUPERVISIONADO ============================ -->
+        <section id="view-cluster" class="view">
+            <div class="header"><h1 class="title">Aprendizado Não Supervisionado</h1><span class="tag">PCA · K-Means</span></div>
+            <p class="concept">Sem usar o rótulo de espécie: a <strong>PCA</strong> reduz as 4 medidas padronizadas a eixos ortogonais de máxima variância; o <strong>K-Means</strong> agrupa os pinguins por proximidade. Depois, compara-se os grupos encontrados com as espécies reais.</p>
+            <div class="grid-2">
+                <div class="panel">
+                    <div class="panel-head"><h3>Variância explicada (scree plot)</h3></div>
+                    <div id="plot-scree" class="plot"></div>
+                </div>
+                <div class="panel">
+                    <div class="panel-head"><h3>Biplot PC1 × PC2</h3></div>
+                    <div id="plot-biplot" class="plot"></div>
+                </div>
+            </div>
+            <div class="panel">
+                <div class="panel-head">
+                    <h3>K-Means</h3>
+                    <label class="inline-label" for="km-k">k = <span id="km-k-val">3</span></label>
+                    <input type="range" id="km-k" min="2" max="8" value="3">
+                </div>
+                <div id="km-kpis" class="kpi-grid kpi-sm"></div>
+            </div>
+            <div class="grid-2">
+                <div class="panel">
+                    <div class="panel-head"><h3>Clusters no espaço PCA</h3></div>
+                    <div id="plot-km" class="plot"></div>
+                    <p class="note">Cor = cluster; símbolo = espécie real.</p>
+                </div>
+                <div class="panel">
+                    <div class="panel-head"><h3>Método do cotovelo e silhueta</h3></div>
+                    <div id="plot-elbow" class="plot"></div>
+                    <p class="note">Inércia sempre cai com k; procura-se o "cotovelo". Silhueta (−1 a 1) mede coesão × separação.</p>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="panel"><h3>Cluster × espécie</h3><div class="table-wrap" id="km-tabela"></div></div>
+                <div class="panel"><h3>Centróides (escala original)</h3><div class="table-wrap" id="km-centroides"></div></div>
+            </div>
+        </section>
+
+        <!-- ============================ MODEL STUDIO ============================ -->
+        <section id="view-studio" class="view">
+            <div class="header"><h1 class="title">Model Studio</h1><span class="tag">AutoML · champion/challenger</span></div>
+            <p class="concept">Todos os modelos passam pelo mesmo pipeline e pela mesma <strong>validação cruzada estratificada</strong> (5 folds, mesma semente), o que torna a comparação justa. O <strong>campeão</strong> é o de maior F1 macro; empate é decidido pelo menor log loss.</p>
+
+            <div class="panel">
+                <div id="flow" class="flow"></div>
+                <div id="studio-progress" class="progress"><div class="progress-fill"></div><span class="progress-label mono"></span></div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-head"><h3>Comparação de modelos</h3><span class="note">clique no cabeçalho para ordenar · clique na linha para detalhar</span></div>
+                <div class="table-wrap" id="studio-tabela"></div>
+            </div>
+
+            <div class="grid-2">
+                <div class="panel">
+                    <div class="panel-head">
+                        <h3>Ranking por métrica</h3>
+                        <select id="studio-metrica" class="inline"></select>
+                    </div>
+                    <div id="plot-ranking" class="plot"></div>
+                    <p class="note">Barras de erro = desvio padrão entre folds.</p>
+                </div>
+                <div class="panel">
+                    <div class="panel-head"><h3>Curvas ROC (micro-média)</h3></div>
+                    <div id="plot-roc-all" class="plot"></div>
+                    <p class="note">Calculadas com predições out-of-fold. A diagonal é um classificador aleatório (AUC = 0,5).</p>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="panel">
+                    <div class="panel-head"><h3>Diagnóstico de overfitting</h3></div>
+                    <div id="plot-overfit" class="plot"></div>
+                    <p class="note">Acurácia de treino × validação. Quanto mais longe da diagonal, maior o gap de generalização.</p>
+                </div>
+                <div class="panel">
+                    <div class="panel-head"><h3>Curva de aprendizado do campeão</h3></div>
+                    <div id="plot-learning" class="plot"></div>
+                    <p class="note">Gap grande e persistente = variância alta; curvas baixas e juntas = viés alto.</p>
+                </div>
+            </div>
+
+            <div class="panel detail">
+                <div class="panel-head">
+                    <h3 id="detalhe-titulo">Detalhes do modelo</h3>
+                    <select id="studio-modelo" class="inline"></select>
+                </div>
+                <p id="detalhe-descricao" class="note"></p>
+                <div class="grid-3">
+                    <div><h4>Matriz de confusão</h4><div id="plot-cm" class="plot plot-sm"></div></div>
+                    <div><h4>ROC por classe (one-vs-rest)</h4><div id="plot-roc" class="plot plot-sm"></div></div>
+                    <div><h4>Importância por permutação</h4><div id="plot-imp" class="plot plot-sm"></div></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============================ LABORATÓRIO ============================ -->
+        <section id="view-lab" class="view">
+            <div class="header"><h1 class="title">Laboratório de Modelos</h1><span class="tag">tuning · feature selection</span></div>
+            <p class="concept">Ajuste <strong>hiperparâmetros</strong> e escolha as <strong>features</strong>; cada execução é avaliada por validação cruzada e registrada no histórico de experimentos. Tente forçar overfitting (árvore sem limite de profundidade) ou underfitting (k grande no KNN).</p>
+            <div class="content lab">
+                <form id="form-lab" class="text form-ui">
+                    <label for="lab-modelo">Modelo</label>
+                    <select id="lab-modelo"></select>
+                    <p id="lab-descricao" class="note"></p>
+                    <div id="lab-params"></div>
+                    <label>Features</label>
+                    <div class="checks">
+                        {% for f in features %}<label class="check"><input type="checkbox" name="feature" value="{{ f }}" checked> {{ labels[f] }}</label>{% endfor %}
+                    </div>
+                    <label for="lab-folds">Folds da validação cruzada: <span id="lab-folds-val">5</span></label>
+                    <input type="range" id="lab-folds" min="2" max="10" value="5">
+                    <div class="btn-row">
+                        <button type="submit" class="btn-main">treinar</button>
+                        <button type="button" id="lab-reset" class="btn-ghost">valores padrão</button>
+                    </div>
+                    <div id="lab-erro" class="result error" aria-live="polite"></div>
+                </form>
+                <div class="lab-results">
+                    <div id="lab-kpis" class="kpi-grid kpi-sm"></div>
+                    <div class="grid-2">
+                        <div class="panel"><h4>Métricas por fold</h4><div id="plot-lab-folds" class="plot plot-sm"></div></div>
+                        <div class="panel"><h4>Matriz de confusão (OOF)</h4><div id="plot-lab-cm" class="plot plot-sm"></div></div>
+                    </div>
+                    <div class="panel">
+                        <div class="panel-head"><h4>Histórico de experimentos</h4><button type="button" id="lab-limpar" class="btn-ghost btn-sm">limpar</button></div>
+                        <div class="table-wrap" id="lab-historico"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- ============================ PREDIÇÃO ============================ -->
         <section id="view-predict" class="view">
-            <div class="header"><h1 class="title">Classificador de Espécie</h1></div>
+            <div class="header"><h1 class="title">Classificador de Espécie</h1><span class="tag">scoring</span></div>
             <div class="content">
                 <form id="form-predict" class="text form-ui" novalidate>
+                    <label for="in-modelo">Modelo</label>
+                    <select id="in-modelo"><option value="">campeão (aguardando treino…)</option></select>
                     <div class="form-grid">
                         {% for col in numeric %}
                         <div>
@@ -309,13 +527,19 @@
                     </div>
                     <div id="res" class="result" aria-live="polite"></div>
                 </form>
-                <div class="visual"><div id="plot-predict" class="plot"></div></div>
+                <div class="predict-right">
+                    <div class="visual"><div id="plot-predict" class="plot"></div></div>
+                    <div id="votos" class="panel" hidden>
+                        <h4>Votação entre modelos</h4>
+                        <div class="table-wrap" id="tab-votos"></div>
+                    </div>
+                </div>
             </div>
         </section>
 
         <!-- ============================ LIMPEZA ============================ -->
         <section id="view-limpeza" class="view">
-            <div class="header"><h1 class="title">Limpeza de CSV</h1></div>
+            <div class="header"><h1 class="title">Limpeza de CSV</h1><span class="tag">data prep</span></div>
             <div class="content column">
                 <form id="form-limpeza" class="form-ui dropzone">
                     <h2>Sanitização de CSV</h2>
@@ -332,10 +556,10 @@
 
         <!-- ============================ WIKI ============================ -->
         <section id="view-wiki" class="view">
-            <div class="header"><h1 class="title">Dicionário de Variáveis</h1></div>
-            <p class="mono muted">// Metadados do dataset Palmer Penguins</p>
+            <div class="header"><h1 class="title">Dicionário &amp; Conceitos</h1></div>
+            <h3 class="section-title">// variáveis do dataset</h3>
             <div class="wiki-grid">
-                <div class="card wiki" style="--c: var(--green)"><h4>species</h4><p>Espécie: <strong>Adelie, Chinstrap ou Gentoo</strong>. Variável alvo (target) do classificador.</p></div>
+                <div class="card wiki" style="--c: var(--green)"><h4>species</h4><p>Espécie: <strong>Adelie, Chinstrap ou Gentoo</strong>. Variável alvo (target) dos classificadores.</p></div>
                 <div class="card wiki" style="--c: var(--orange)"><h4>island</h4><p>Ilha de coleta: <strong>Biscoe, Dream ou Torgersen</strong>. Gentoo só ocorre em Biscoe; Chinstrap só em Dream.</p></div>
                 <div class="card wiki" style="--c: var(--pink)"><h4>culmen_length_mm</h4><p>Comprimento do cúlmen (crista superior do bico). Principal atributo para separar Adélie de Chinstrap.</p></div>
                 <div class="card wiki" style="--c: var(--yellow)"><h4>culmen_depth_mm</h4><p>Altura vertical do bico. Gentoo tem bicos mais finos que Adélie e Chinstrap.</p></div>
@@ -343,11 +567,45 @@
                 <div class="card wiki" style="--c: var(--purple)"><h4>body_mass_g</h4><p>Massa corporal em gramas. Útil para análises de dimorfismo sexual.</p></div>
                 <div class="card wiki" style="--c: var(--red)"><h4>sex</h4><p><strong>MALE</strong> ou <strong>FEMALE</strong>. Contém 10 nulos e um valor inválido (<code>.</code>) no arquivo bruto.</p></div>
             </div>
+
+            <h3 class="section-title">// glossário de ciência de dados</h3>
+            <input type="search" id="glossario-busca" class="search" placeholder="buscar conceito…">
+            <div class="wiki-grid" id="glossario">
+                <div class="card concept-card" data-cat="dados"><h4>Data leakage</h4><p>Informação do conjunto de validação "vazando" para o treino (ex.: padronizar antes de dividir). Gera métricas otimistas. Evitado aqui colocando todo pré-processamento dentro de um <code>Pipeline</code>.</p></div>
+                <div class="card concept-card" data-cat="dados"><h4>Padronização (z-score)</h4><p>(x − média) / desvio. Coloca features em escalas comparáveis; essencial para KNN, SVM, redes neurais, PCA e K-Means, que usam distâncias ou gradientes.</p></div>
+                <div class="card concept-card" data-cat="dados"><h4>One-hot encoding</h4><p>Transforma uma categórica com k níveis em k colunas binárias, evitando impor uma ordem falsa (como faria um LabelEncoder).</p></div>
+                <div class="card concept-card" data-cat="dados"><h4>Outlier (regra IQR)</h4><p>Valor abaixo de Q1 − 1,5·IQR ou acima de Q3 + 1,5·IQR. Alternativa: |z| &gt; 3. Nem todo outlier é erro: investigue antes de remover.</p></div>
+                <div class="card concept-card" data-cat="dados"><h4>Assimetria e curtose</h4><p>Assimetria &gt; 0: cauda à direita. Curtose (excesso) &gt; 0: caudas mais pesadas que a normal.</p></div>
+                <div class="card concept-card" data-cat="estatística"><h4>p-valor</h4><p>Probabilidade de observar um efeito tão extremo quanto o medido <em>se H₀ fosse verdadeira</em>. Não é a probabilidade de H₀ ser verdadeira.</p></div>
+                <div class="card concept-card" data-cat="estatística"><h4>Tamanho de efeito</h4><p>Magnitude da diferença, independente do tamanho da amostra: η² (ANOVA), V de Cramér (qui²), d de Cohen (teste t).</p></div>
+                <div class="card concept-card" data-cat="estatística"><h4>ANOVA</h4><p>Compara médias de 3+ grupos decompondo a variância em entre-grupos e intra-grupos (estatística F).</p></div>
+                <div class="card concept-card" data-cat="estatística"><h4>Correlação ≠ causalidade</h4><p>Pearson mede relação linear; Spearman e Kendall, relação monotônica via postos (robustos a outliers).</p></div>
+                <div class="card concept-card" data-cat="ml"><h4>Validação cruzada k-fold</h4><p>Divide os dados em k partes; treina em k−1 e avalia na restante, k vezes. Estratificada mantém a proporção de classes em cada fold.</p></div>
+                <div class="card concept-card" data-cat="ml"><h4>Overfitting × underfitting</h4><p>Overfitting: decora o treino (alta variância, gap treino-validação grande). Underfitting: modelo simples demais (alto viés, ambos os scores baixos).</p></div>
+                <div class="card concept-card" data-cat="ml"><h4>Trade-off viés-variância</h4><p>Erro esperado = viés² + variância + ruído. Regularização, poda e ensembles movem o modelo ao longo dessa curva.</p></div>
+                <div class="card concept-card" data-cat="ml"><h4>Hiperparâmetro</h4><p>Configuração definida antes do treino (profundidade, C, k). Diferente de parâmetro, que é aprendido (pesos, divisões).</p></div>
+                <div class="card concept-card" data-cat="ml"><h4>Regularização</h4><p>Penaliza complexidade (L1/L2, profundidade máxima, alpha) para melhorar a generalização.</p></div>
+                <div class="card concept-card" data-cat="ml"><h4>Bagging × boosting</h4><p>Bagging (Random Forest) treina modelos em paralelo em amostras bootstrap e tira a média: reduz variância. Boosting treina em sequência corrigindo erros: reduz viés.</p></div>
+                <div class="card concept-card" data-cat="métricas"><h4>Matriz de confusão</h4><p>Linhas = classe real, colunas = prevista. A diagonal são os acertos; fora dela, quais classes o modelo confunde.</p></div>
+                <div class="card concept-card" data-cat="métricas"><h4>Precisão, recall e F1</h4><p>Precisão: dos previstos como X, quantos são X. Recall: dos X reais, quantos foram achados. F1: média harmônica. "Macro" = média simples entre classes.</p></div>
+                <div class="card concept-card" data-cat="métricas"><h4>Acurácia balanceada</h4><p>Média do recall por classe. Não é inflada pela classe majoritária em dados desbalanceados.</p></div>
+                <div class="card concept-card" data-cat="métricas"><h4>ROC e AUC</h4><p>Curva de taxa de verdadeiros × falsos positivos variando o limiar. AUC = probabilidade de o modelo ranquear um positivo acima de um negativo.</p></div>
+                <div class="card concept-card" data-cat="métricas"><h4>Log loss</h4><p>Penaliza probabilidades confiantes e erradas. Mede a qualidade da <em>calibração</em>, não só do acerto.</p></div>
+                <div class="card concept-card" data-cat="métricas"><h4>Importância por permutação</h4><p>Embaralha uma feature e mede a queda de desempenho na validação. Funciona para qualquer modelo (model-agnostic).</p></div>
+                <div class="card concept-card" data-cat="ml"><h4>Champion / challenger</h4><p>O melhor modelo validado vai para produção (campeão); os demais seguem como desafiantes e são reavaliados com novos dados.</p></div>
+                <div class="card concept-card" data-cat="ml"><h4>Ensemble por votação</h4><p>Combina previsões de vários modelos (média das probabilidades = soft voting). Costuma ser mais estável que qualquer modelo isolado.</p></div>
+                <div class="card concept-card" data-cat="não supervisionado"><h4>PCA</h4><p>Encontra combinações lineares ortogonais (componentes) que maximizam a variância. As cargas (loadings) mostram o peso de cada variável.</p></div>
+                <div class="card concept-card" data-cat="não supervisionado"><h4>K-Means</h4><p>Agrupa minimizando a distância dos pontos ao centróide do grupo. Exige escolher k (cotovelo, silhueta) e dados padronizados.</p></div>
+                <div class="card concept-card" data-cat="não supervisionado"><h4>Índice de Rand ajustado (ARI)</h4><p>Concordância entre dois agrupamentos corrigida pelo acaso: 1 = idênticos, ~0 = aleatório.</p></div>
+            </div>
         </section>
 
         <div id="console" class="terminal-console" aria-live="off"></div>
     </main>
 
-    <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/core.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/eda.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/ml.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
 </body>
 </html>
